@@ -394,6 +394,37 @@ r.get('/api/samples/:skill/:level.pdf', (req, res) => {
   res.sendFile(file)
 })
 
+// ------------------------------------------------------------ cover pictures
+
+/**
+ * Covers are drawn at 1600px and about 400KB each, but the shop shows them in
+ * cards a phone draws 160px wide, and its home page carries two rows of them.
+ * Sent whole, they were 9MB of the home page. `?w=` asks for a smaller webp
+ * copy instead: made once with ffmpeg, kept next to the original, and made
+ * again only when the original is newer. Without `?w=` the JPEG goes out as
+ * before, so nothing that already links to it changes.
+ */
+const COVER_WIDTHS = new Set([240, 480, 800])
+
+async function sendCover(req: express.Request, res: express.Response, file: string) {
+  res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400')
+  const w = Number(req.query.w)
+  if (!COVER_WIDTHS.has(w)) return res.type('jpeg').sendFile(file)
+  const small = `${file}.w${w}.webp`
+  try {
+    if (!fs.existsSync(small) || fs.statSync(small).mtimeMs < fs.statSync(file).mtimeMs) {
+      // Written to a name of its own first, so two requests at once never serve half a file.
+      const tmp = `${small}.${process.pid}-${Math.random().toString(36).slice(2)}.webp`
+      await run('ffmpeg', ['-y', '-loglevel', 'error', '-i', file, '-vf', `scale='min(${w},iw)':-2`, '-frames:v', '1', '-c:v', 'libwebp', '-quality', '78', '-compression_level', '6', tmp])
+      fs.renameSync(tmp, small)
+    }
+    res.type('webp').sendFile(small)
+  } catch (e) {
+    console.error('cover', file, w, e)
+    res.type('jpeg').sendFile(file)
+  }
+}
+
 // ------------------------------------------------------------ free guides
 
 r.get('/api/guides', (_req, res) => {
@@ -413,8 +444,7 @@ r.get('/api/guides/:slug/cover', (req, res) => {
   const g = GUIDES.find((x) => x.slug === req.params.slug)
   const file = g && catalog.guideCoverPath(g.slug)
   if (!g || !file || !fs.existsSync(file)) return res.status(404).end()
-  res.setHeader('Cache-Control', 'public, max-age=86400')
-  res.type('jpeg').sendFile(file)
+  void sendCover(req, res, file)
 })
 
 r.get('/api/guides/:slug/:lang.pdf', (req, res) => {
@@ -440,16 +470,14 @@ r.get('/api/skills/:id/cover', (req, res) => {
   const skill = skillById(req.params.id)
   const file = skill && catalog.coverPath(skill.id)
   if (!skill || !file || !fs.existsSync(file)) return res.status(404).end()
-  res.setHeader('Cache-Control', 'public, max-age=86400')
-  res.type('jpeg').sendFile(file)
+  void sendCover(req, res, file)
 })
 
 r.get('/api/workbooks/:code/cover', (req, res) => {
   const rec = workbooks.get(req.params.code)
   const file = rec && workbooks.coverPath(rec.code)
   if (!rec || !file || !fs.existsSync(file)) return res.status(404).end()
-  res.setHeader('Cache-Control', 'public, max-age=86400')
-  res.type('jpeg').sendFile(file)
+  void sendCover(req, res, file)
 })
 
 r.get('/api/workbooks/:code/pdf', (req, res) => {

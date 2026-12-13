@@ -13,7 +13,7 @@ export const HOW_IT_WORKS = [
 /** A skill's listing pictures: its own cover first, then how learning with us works. */
 export function Gallery({ skill }: { skill: Skill }) {
   const images = [
-    ...(skill.cover ? [{ src: `${BASE}api/skills/${skill.id}/cover`, alt: `${skill.name} with Learn with AI` }] : []),
+    ...(skill.cover ? [{ src: `${BASE}api/skills/${skill.id}/cover?w=800`, alt: `${skill.name} with Learn with AI` }] : []),
     ...HOW_IT_WORKS.map((i) => ({ src: `${BASE}listing/${i.file}`, alt: i.alt })),
   ]
   const [shown, setShown] = useState(0)

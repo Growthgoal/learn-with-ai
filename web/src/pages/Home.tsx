@@ -81,7 +81,7 @@ export default function Home() {
           <div className="flex snap-x gap-3 overflow-x-auto pb-2">
             {guides.map((g) => (
               <div key={g.slug} className="flex w-56 shrink-0 snap-start flex-col overflow-hidden rounded-3xl bg-white shadow-card">
-                {g.cover && <img src={`${BASE}api/guides/${g.slug}/cover`} alt="" loading="lazy" className="aspect-square w-full object-cover" />}
+                {g.cover && <img src={`${BASE}api/guides/${g.slug}/cover?w=480`} alt="" loading="lazy" className="aspect-square w-full object-cover" />}
                 <div className="flex flex-1 flex-col gap-2 p-4">
                   <p className="font-display text-lg font-extrabold leading-tight">{g.title}</p>
                   <p className="text-sm text-ink-soft">{g.titleHi}</p>
