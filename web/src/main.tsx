@@ -11,12 +11,20 @@ import NewSkill from './pages/NewSkill'
 import Leaderboard from './pages/Leaderboard'
 import Testimonials from './pages/Testimonials'
 
+const TITLES: Record<string, string> = {
+  '/': 'Learn with AI: a workbook for any skill | GrowthGoal',
+  '/testimonials': 'What learners say about Learn with AI | GrowthGoal',
+  '/leaderboard': 'Leaderboard | Learn with AI',
+}
+
 /** A new page opens at its top, like any website; Back still returns to where you were. */
 function ScrollToTop() {
   const { pathname } = useLocation()
   const how = useNavigationType()
   useEffect(() => {
     if (how !== 'POP') window.scrollTo(0, 0)
+    // The server titles the first page (api/src/seo.ts); a skill's page names itself.
+    if (!pathname.startsWith('/skill/')) document.title = TITLES[pathname] ?? 'Learn with AI | GrowthGoal'
   }, [pathname, how])
   return null
 }

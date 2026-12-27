@@ -34,6 +34,8 @@ export interface Skill {
   /** A skill a learner asked for that we do not list. */
   custom?: boolean
 }
+/** What a skill's sample Basic workbook teaches. */
+export interface Inside { learner: string; canDo: string[]; chapters: { title: string; goal: string }[] }
 export interface Level { n: number; name: string; size: Size; about: string }
 export interface Catalogue {
   skills: Skill[]

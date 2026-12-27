@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowRight, Award, Bot, ChevronLeft, ChevronRight, Crown, FileText, Gem, Mic, QrCode, Sparkles, Sprout, TrendingUp } from 'lucide-react'
-import { AGE_LABEL, BASE, PROOF_LABEL, Skill, iconUrl } from '../api'
+import { AGE_LABEL, api, BASE, Inside, PROOF_LABEL, Skill, iconUrl } from '../api'
 import { useCatalogue } from '../useCatalogue'
 import { opener, useProgress } from '../progress'
 import { HOW_IT_WORKS } from '../Gallery'
@@ -54,6 +54,21 @@ export default function SkillPage() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
   useEffect(() => setLevel(1), [id])
+  useEffect(() => {
+    if (!skill) return
+    // The same title the server gives this page (api/src/seo.ts).
+    const long = `${skill.name}: a workbook written for you | GrowthGoal`
+    document.title = long.length <= 65 ? long : `${skill.name} | GrowthGoal`
+  }, [skill])
+  const [inside, setInside] = useState<Inside | null>(null)
+  useEffect(() => {
+    let here = true
+    setInside(null)
+    api<Inside>(`/skills/${id}/inside`).then((x) => here && setInside(x)).catch(() => {})
+    return () => {
+      here = false
+    }
+  }, [id])
 
   if (!cat) return <div className="h-96 animate-pulse rounded-4xl bg-white/60" />
   if (!skill) return <p className="rounded-3xl bg-cream-dim p-8 text-center">We do not teach that skill yet. <Link className="font-bold text-lime-700" to="/">See all skills</Link></p>
@@ -165,6 +180,36 @@ export default function SkillPage() {
                 </span>
               </a>
             ))}
+          </div>
+        </section>
+      )}
+
+      {inside && (
+        <section className="flex flex-col gap-3">
+          <div>
+            <h2 className="text-2xl font-extrabold">What the Basic level teaches</h2>
+            <p className="text-sm text-ink-soft">From our sample workbook, written for a made-up learner, {inside.learner}. Yours is written around you.</p>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="rounded-4xl bg-white p-6 shadow-card">
+              <h3 className="text-lg font-bold">By the end, you can</h3>
+              <ul className="mt-3 flex flex-col gap-2.5 text-sm">
+                {inside.canDo.map((c) => (
+                  <li key={c} className="flex gap-3"><Award size={18} className="shrink-0 text-lime-600" />{c}</li>
+                ))}
+              </ul>
+            </div>
+            <div className="rounded-4xl bg-white p-6 shadow-card">
+              <h3 className="text-lg font-bold">Chapter by chapter</h3>
+              <ol className="mt-3 flex flex-col gap-2.5 text-sm">
+                {inside.chapters.map((c, i) => (
+                  <li key={c.title} className="flex gap-3">
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-lime-100 font-display text-sm font-extrabold text-lime-800">{i + 1}</span>
+                    <span><b>{c.title}.</b> {c.goal}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
           </div>
         </section>
       )}

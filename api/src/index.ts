@@ -24,6 +24,7 @@ import { mark } from './check/mark.js'
 import { badges, catalog, checks, newCode, reviews, WorkbookRecord, workbooks } from './store.js'
 import { ageBand, BoardFilter, firstName, leaderboard, learnerIdOf, pointsFor } from './points.js'
 import type { Age } from './catalog/skills.js'
+import { insideSample, isCrawler, pageFor, render, sitemap } from './seo.js'
 
 const app = express()
 // Traefik sits in front on the server, so the visitor's address is one hop back.
@@ -193,6 +194,14 @@ r.get('/api/skills/:id', (req, res) => {
   const skill = findSkill(req.params.id)
   if (!skill) return res.status(404).json({ error: 'We do not teach that skill yet.' })
   res.json(listing(skill))
+})
+
+/** What its sample Basic workbook teaches, for the skill's page. */
+r.get('/api/skills/:id/inside', (req, res) => {
+  const inside = skillById(req.params.id) && insideSample(req.params.id)
+  if (!inside) return res.status(404).json({ error: 'No sample for this skill yet.' })
+  res.setHeader('Cache-Control', 'public, max-age=86400')
+  res.json(inside)
 })
 
 /** The skill's own form; filling it costs nothing. */
@@ -701,7 +710,15 @@ r.get('/api/leaderboard', (req, res) => {
 const web = path.join(ROOT, 'web', 'dist')
 if (fs.existsSync(web)) {
   r.use(express.static(web, { index: false, maxAge: '1h' }))
-  r.get(/^(?!\/api\/).*/, (_req, res) => res.sendFile(path.join(web, 'index.html')))
+  r.get('/sitemap.xml', (_req, res) => res.type('application/xml').send(sitemap()))
+  const template = fs.readFileSync(path.join(web, 'index.html'), 'utf8')
+  r.get(/^(?!\/api\/).*/, (req, res) => {
+    const page = pageFor(req.path)
+    res.setHeader('Vary', 'User-Agent')
+    res.setHeader('Cache-Control', 'no-cache')
+    if (!page.canonical) res.setHeader('X-Robots-Tag', 'noindex')
+    res.status(page.status).type('html').send(render(template, page, isCrawler(req.get('user-agent'))))
+  })
 }
 app.use(BASE, r)
 app.get('/', (_req, res) => res.redirect(BASE + '/'))
