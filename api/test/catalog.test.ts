@@ -1,9 +1,11 @@
+import fs from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { LEVELS, SKILLS } from '../src/catalog/skills.js'
 import { formFor } from '../src/catalog/forms.js'
 import { priceOf } from '../src/catalog/prices.js'
 import { tagsFor } from '../src/catalog/tags.js'
+import { THUMBNAIL_ALT, THUMBNAIL_WIDTHS, thumbnailPath } from '../src/catalog/thumbnails.js'
 import { search } from '../../web/src/search.js'
 
 test('309 skills, each with its own id', () => {
@@ -49,4 +51,12 @@ test('search forgives typos, Hinglish and Hindi', () => {
   assert.match(first('public speking'), /Public speaking/i)
   assert.ok(search(listed, 'angrezi bolna').some((s) => /English/.test(s.name)), 'angrezi bolna finds English')
   assert.ok(search(listed, 'पैसे').length > 0, 'Hindi finds money skills')
+})
+
+test('every thumbnail is for a listed skill, in all three sizes, and small', () => {
+  for (const [id, alt] of Object.entries(THUMBNAIL_ALT)) {
+    assert.ok(SKILLS.some((s) => s.id === id), `${id} is not a skill we list`)
+    assert.ok(alt.length > 20 && alt.length < 126, `${id}: alt text is ${alt.length} letters`)
+    for (const w of THUMBNAIL_WIDTHS) assert.ok(fs.statSync(thumbnailPath(id, w)!).size < 60_000, `${id} at ${w}`)
+  }
 })

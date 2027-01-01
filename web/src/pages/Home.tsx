@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Camera, FileUp, Keyboard, Mic, Search, Sparkles, Hammer, Wand2, X } from 'lucide-react'
-import { Age, AGE_LABEL, api, BASE, Guide, iconUrl, Proof, Skill, Testimonial } from '../api'
+import { Age, AGE_LABEL, api, BASE, coverUrl, Guide, iconUrl, Proof, Skill, Testimonial } from '../api'
 import { useCatalogue } from '../useCatalogue'
 import { search } from '../search'
 import { addToGrowthGoal } from '../growthgoal'
@@ -154,14 +154,19 @@ export default function Home() {
               .filter((g) => (!group || g === group) && list.some((s) => s.group === g))
               .map((g) => {
                 const shelf = list.filter((s) => s.group === g)
-                const all = open.has(g) || !!group || shelf.length <= SHELF + 1
+                const pictured = shelf.filter((s) => s.coverAlt)
+                const rest = shelf.filter((s) => !s.coverAlt)
+                const room = Math.max(0, SHELF - pictured.length)
+                const all = open.has(g) || !!group || rest.length <= room + 1
+                const shown = all ? rest : rest.slice(0, room)
                 return (
                   <div key={g} className="flex flex-col gap-2">
                     <h3 className="flex items-center gap-2 text-lg font-bold">
                       {groupIcon(g) && <img src={iconUrl(groupIcon(g)!)} alt="" className="h-6 w-6" />}
                       {g} <span className="text-sm font-semibold text-ink-faint">{shelf.length}</span>
                     </h3>
-                    <Grid skills={all ? shelf : shelf.slice(0, SHELF)} />
+                    {pictured.length > 0 && <Pictured skills={pictured} />}
+                    {shown.length > 0 && <Grid skills={shown} />}
                     {!all && (
                       <button
                         onClick={() => setOpen(new Set([...open, g]))}
@@ -177,6 +182,41 @@ export default function Home() {
           </>
         )}
       </section>
+    </div>
+  )
+}
+
+/** Skills with a thumbnail of their own, as picture cards like the shop's; the rest of the shelf follows as rows. */
+function Pictured({ skills }: { skills: Skill[] }) {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      {skills.map((s) => (
+        <Link
+          key={s.id}
+          to={`/skill/${s.id}`}
+          className="group flex min-w-0 flex-col overflow-hidden rounded-3xl border border-ink/5 bg-white transition hover:-translate-y-0.5 hover:shadow-card"
+        >
+          <img
+            src={coverUrl(s, 480)}
+            srcSet={`${coverUrl(s, 240)} 240w, ${coverUrl(s, 480)} 480w`}
+            sizes="(min-width: 1024px) 216px, (min-width: 640px) 33vw, 46vw"
+            width={480}
+            height={480}
+            alt={s.coverAlt}
+            loading="lazy"
+            decoding="async"
+            className="aspect-square h-auto w-full bg-cream-dim object-cover"
+          />
+          <span className="flex flex-1 flex-col p-3">
+            <span className="font-bold leading-tight group-hover:text-lime-700">{s.name}</span>
+            <span className="mt-0.5 text-xs text-ink-faint">{s.ages.map((a) => AGE_LABEL[a]).join(' · ')}</span>
+            <span className="mt-auto flex items-center justify-between pt-1 text-xs font-bold text-ink-soft">
+              from ₹{s.prices[0].price}
+              {s.weSell && <Sparkles size={14} className="shrink-0 text-sun-500" aria-label="GrowthGoal favourite" />}
+            </span>
+          </span>
+        </Link>
+      ))}
     </div>
   )
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowRight, Award, Bot, ChevronLeft, ChevronRight, Crown, FileText, Gem, Mic, QrCode, Sparkles, Sprout, TrendingUp } from 'lucide-react'
-import { AGE_LABEL, api, BASE, Inside, PROOF_LABEL, Skill, iconUrl } from '../api'
+import { AGE_LABEL, api, BASE, coverUrl, Inside, PROOF_LABEL, Skill, iconUrl } from '../api'
 import { useCatalogue } from '../useCatalogue'
 import { opener, useProgress } from '../progress'
 import { HOW_IT_WORKS } from '../Gallery'
@@ -17,7 +17,7 @@ const SIZE_TEXT = { starter: '4 chapters · about 12 tasks', standard: '6 chapte
 
 function Pictures({ skill }: { skill: Skill }) {
   const images = [
-    ...(skill.cover ? [{ src: `${BASE}api/skills/${skill.id}/cover?w=800`, alt: `${skill.name} with Learn with AI` }] : []),
+    ...(skill.cover ? [{ src: coverUrl(skill, 800), alt: skill.coverAlt ?? `${skill.name} with Learn with AI` }] : []),
     ...HOW_IT_WORKS.map((i) => ({ src: `${BASE}listing/${i.file}`, alt: i.alt })),
   ]
   const [shown, setShown] = useState(0)
@@ -221,7 +221,7 @@ export default function SkillPage() {
             {more.map((s) => (
               <Link key={s.id} to={`/skill/${s.id}`} className="group flex w-44 shrink-0 flex-col overflow-hidden rounded-3xl bg-white shadow-card lg:w-52">
                 <span className="grid aspect-square place-items-center bg-cream-dim">
-                  {s.cover ? <img src={`${BASE}api/skills/${s.id}/cover?w=480`} alt="" loading="lazy" className="h-full w-full object-cover" /> : <img src={iconUrl(s.icon)} alt="" loading="lazy" className="h-1/2 w-1/2" />}
+                  {s.cover ? <img src={coverUrl(s, 480)} alt={s.coverAlt ?? ''} loading="lazy" className="h-full w-full object-cover" /> : <img src={iconUrl(s.icon)} alt="" loading="lazy" className="h-1/2 w-1/2" />}
                 </span>
                 <span className="flex flex-1 flex-col gap-0.5 p-3">
                   <span className="line-clamp-2 font-display text-sm font-bold leading-tight group-hover:text-lime-700">{s.name}</span>
@@ -271,7 +271,7 @@ export default function SkillPage() {
       {showBar && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink/10 bg-white/95 backdrop-blur">
           <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-            {skill.cover && <img src={`${BASE}api/skills/${skill.id}/cover?w=800`} alt="" className="hidden h-12 w-12 rounded-xl object-cover sm:block" />}
+            {skill.cover && <img src={coverUrl(skill, 240)} alt="" className="hidden h-12 w-12 rounded-xl object-cover sm:block" />}
             <p className="hidden min-w-0 flex-1 truncate font-display font-bold sm:block">{skill.name} · {locked ? cat.levels[0].name : lv.name}</p>
             <span className="font-display text-xl font-extrabold">₹{locked ? skill.prices[0].price : price.price}</span>
             <Link to={start} className="ml-auto flex items-center gap-2 rounded-2xl bg-sun-400 px-5 py-3 font-bold text-ink shadow-[0_4px_0_0_#A16207] sm:ml-0">

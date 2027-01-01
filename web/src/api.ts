@@ -27,6 +27,8 @@ export interface Skill {
   samplePages: number[]
   /** Whether Muse Image has drawn this skill's listing picture. */
   cover: boolean
+  /** What its hand-made thumbnail shows; only skills that have one. */
+  coverAlt?: string
   /** A Fluent Emoji name; the file is in /learn/icons. */
   icon: string
   /** What people type when they look for it, Hinglish and Hindi too. */
@@ -78,6 +80,9 @@ export interface Guide { slug: string; title: string; titleHi: string; en: boole
 export interface Badge { id: string; code: string; learnerName: string; skillId: string; skillName: string; level: number; name: string; canDo: string[]; percent: number; at: string; points: number }
 export interface BoardRow { rank: number; name: string; ageBand: Age; points: number; badges: number; you: boolean }
 export interface Board { rows: BoardRow[]; mine: BoardRow[]; total: number }
+
+/** A skill's picture. Browsers keep these for a week, so a new thumbnail gets an address of its own. */
+export const coverUrl = (s: Skill, width: 240 | 480 | 800) => `${BASE}api/skills/${s.id}/cover?w=${width}${s.coverAlt ? '&v=2' : ''}`
 
 export const iconUrl = (name: string) => `${BASE}icons/${name}.svg`
 

@@ -10,6 +10,7 @@ import { ROOT } from './env.js'
 import { GROUPS, LEVELS, Skill, SKILLS, sizeForLevel, skillById } from './catalog/skills.js'
 import { customSkills, findSkill, makeCustomSkill } from './catalog/custom.js'
 import { GROUP_ICONS, tagsFor } from './catalog/tags.js'
+import { THUMBNAIL_ALT, thumbnailPath } from './catalog/thumbnails.js'
 import { priceOf, QUESTIONS } from './catalog/prices.js'
 import { GUIDES } from './catalog/guides.js'
 import { Learner, Size, SIZES, writeWorkbook } from './workbook/write.js'
@@ -175,6 +176,7 @@ const listing = (s: Skill) => ({
   samples: LEVELS.map((l) => fs.existsSync(catalog.samplePath(s.id, l.n))),
   samplePages: LEVELS.map((l) => [1, 2, 3, 4, 5].filter((p) => fs.existsSync(catalog.samplePagePath(s.id, l.n, p))).length),
   cover: fs.existsSync(catalog.coverPath(s.id)),
+  coverAlt: THUMBNAIL_ALT[s.id],
 })
 
 r.get('/api/skills', (_req, res) => {
@@ -414,9 +416,10 @@ r.get('/api/samples/:skill/:level.pdf', (req, res) => {
  * before, so nothing that already links to it changes.
  */
 const COVER_WIDTHS = new Set([240, 480, 800])
+const COVER_CACHE = 'public, max-age=604800, stale-while-revalidate=86400'
 
 async function sendCover(req: express.Request, res: express.Response, file: string) {
-  res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400')
+  res.setHeader('Cache-Control', COVER_CACHE)
   const w = Number(req.query.w)
   if (!COVER_WIDTHS.has(w)) return res.type('jpeg').sendFile(file)
   const small = `${file}.w${w}.webp`
@@ -477,6 +480,12 @@ r.get('/api/samples/:skill/:level/p:page.jpg', (req, res) => {
 
 r.get('/api/skills/:id/cover', (req, res) => {
   const skill = skillById(req.params.id)
+  // Without `?w=` the drawn JPEG still goes out: link previews and emails cannot all show webp.
+  const thumbnail = skill && thumbnailPath(skill.id, Number(req.query.w))
+  if (thumbnail) {
+    res.setHeader('Cache-Control', COVER_CACHE)
+    return res.type('webp').sendFile(thumbnail)
+  }
   const file = skill && catalog.coverPath(skill.id)
   if (!skill || !file || !fs.existsSync(file)) return res.status(404).end()
   void sendCover(req, res, file)
